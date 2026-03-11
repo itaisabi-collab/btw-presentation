@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>/btw - הפקודה החדשה של Claude Code</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2997ff;
+      --accent: #64d2ff;
+      --background: #0a1628;
+      --text: #f5f5f7;
+      --text-secondary: #a1a1a6;
+      --gradient-start: #1a1a2e;
+      --gradient-end: #0f3460;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--background);
+      color: var(--text);
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px 40px 100px 40px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+      background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .slide.active .reveal {
+      animation: fadeUp 0.7s ease forwards;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(35px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .reveal { opacity: 0; }
+    .reveal.d1 { animation-delay: 0.1s; }
+    .reveal.d2 { animation-delay: 0.3s; }
+    .reveal.d3 { animation-delay: 0.5s; }
+    .reveal.d4 { animation-delay: 0.7s; }
+    .reveal.d5 { animation-delay: 0.9s; }
+
+    h1 {
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 900;
+      margin-bottom: 20px;
+      text-align: center;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    h2 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 700;
+      margin-bottom: 30px;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 3vw, 1.5rem);
+      color: var(--text-secondary);
+      text-align: center;
+      max-width: 600px;
+      line-height: 1.6;
+    }
+
+    .command {
+      font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+      background: rgba(41, 151, 255, 0.15);
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      padding: 20px 40px;
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      color: var(--accent);
+      margin: 20px 0;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      max-width: 900px;
+      width: 100%;
+      margin-top: 30px;
+    }
+
+    .feature-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 25px;
+      text-align: center;
+      transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--primary);
+    }
+
+    .feature-icon {
+      font-size: 2.5rem;
+      margin-bottom: 15px;
+    }
+
+    .feature-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--accent);
+    }
+
+    .feature-desc {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .code-block {
+      background: #1a1a2e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 25px;
+      font-family: 'SF Mono', 'Monaco', monospace;
+      font-size: clamp(0.9rem, 2vw, 1.1rem);
+      color: var(--accent);
+      max-width: 700px;
+      width: 100%;
+      text-align: left;
+      direction: ltr;
+      margin: 20px 0;
+      line-height: 1.8;
+    }
+
+    .code-comment {
+      color: #6a9955;
+    }
+
+    .use-case {
+      background: rgba(41, 151, 255, 0.1);
+      border-radius: 12px;
+      padding: 20px 30px;
+      margin: 10px 0;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .use-case-title {
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .use-case-code {
+      font-family: monospace;
+      color: var(--text);
+      direction: ltr;
+    }
+
+    .version-badge {
+      background: var(--primary);
+      color: white;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 20px;
+    }
+
+    .other-commands {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .cmd-tag {
+      background: rgba(100, 210, 255, 0.15);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-family: monospace;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+
+    .nav-dots {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--primary);
+      transform: scale(1.3);
+    }
+
+    .logo {
+      font-size: 4rem;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .slide {
+        padding: 40px 20px 100px 20px;
+      }
+      
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .code-block {
+        font-size: 0.8rem;
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <!-- Slide 1: Title -->
+    <div class="slide active">
+      <div class="logo reveal d1">⚡</div>
+      <h1 class="reveal d2">/btw</h1>
+      <p class="subtitle reveal d3">הפקודה החדשה של Claude Code<br>לשאלות צד בלי להרוס את הקונטקסט</p>
+      <div class="version-badge reveal d4">Claude Code 2.1.72 • מרץ 2026</div>
+    </div>
+
+    <!-- Slide 2: The Problem -->
+    <div class="slide">
+      <h2 class="reveal d1">😤 הבעיה: Context Bloat</h2>
+      <p class="subtitle reveal d2">כשקלוד עובד על משימה גדולה...</p>
+      <div class="code-block reveal d3">
+        <span class="code-comment">// אתה באמצע refactor של 5 קבצים</span><br>
+        > מה היה ה-API endpoint?<br><br>
+        <span class="code-comment">// השאלה + התשובה נכנסות להיסטוריה</span><br>
+        <span class="code-comment">// צורכות טוקנים, מזהמות את ההקשר</span><br>
+        <span class="code-comment">// קלוד "מתבלבל" מהמשימה המקורית</span>
+      </div>
+    </div>
+
+    <!-- Slide 3: The Solution -->
+    <div class="slide">
+      <h2 class="reveal d1">✨ הפתרון</h2>
+      <div class="command reveal d2">/btw</div>
+      <p class="subtitle reveal d3">"By The Way" - סיידבר מבודד<br>שואל, מקבל תשובה, וממשיך הלאה</p>
+    </div>
+
+    <!-- Slide 4: How It Works -->
+    <div class="slide">
+      <h2 class="reveal d1">🔧 איך זה עובד</h2>
+      <div class="feature-grid">
+        <div class="feature-card reveal d2">
+          <div class="feature-icon">🔒</div>
+          <div class="feature-title">בידוד מוחלט</div>
+          <div class="feature-desc">השאלה והתשובה לא נשמרות להיסטוריה של הסשן</div>
+        </div>
+        <div class="feature-card reveal d3">
+          <div class="feature-icon">⚡</div>
+          <div class="feature-title">סוכן זמני</div>
+          <div class="feature-desc">נוצר agent חד-פעמי (ephemeral) רק לשאלה הזו</div>
+        </div>
+        <div class="feature-card reveal d4">
+          <div class="feature-icon">🎯</div>
+          <div class="feature-title">חזרה נקייה</div>
+          <div class="feature-desc">ממשיכים את המשימה בדיוק מאיפה שהפסקת</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 5: Use Cases -->
+    <div class="slide">
+      <h2 class="reveal d1">💡 מתי להשתמש</h2>
+      <div class="use-case reveal d2">
+        <div class="use-case-title">בדיקת סינטקס</div>
+        <div class="use-case-code">/btw what's the regex for a valid UUID?</div>
+      </div>
+      <div class="use-case reveal d3">
+        <div class="use-case-title">מציאת קובץ</div>
+        <div class="use-case-code">/btw where is dev-config in this repo?</div>
+      </div>
+      <div class="use-case reveal d4">
+        <div class="use-case-title">תזכורת מהירה</div>
+        <div class="use-case-code">/btw what are the params for sendNotification?</div>
+      </div>
+      <div class="use-case reveal d5">
+        <div class="use-case-title">חישוב מהיר</div>
+        <div class="use-case-code">/btw what is 2^24 in decimal?</div>
+      </div>
+    </div>
+
+    <!-- Slide 6: Other Commands -->
+    <div class="slide">
+      <h2 class="reveal d1">🚀 עוד פקודות חדשות</h2>
+      <p class="subtitle reveal d2">באותו עדכון (2.1.72)</p>
+      <div class="other-commands reveal d3">
+        <div class="cmd-tag">/loop</div>
+        <div class="cmd-tag">/plan</div>
+        <div class="cmd-tag">/resume</div>
+      </div>
+      <div class="feature-grid" style="margin-top: 30px;">
+        <div class="feature-card reveal d4">
+          <div class="feature-title">/loop</div>
+          <div class="feature-desc">הרצת פקודה בלופ עם טיימר<br><code>/loop 5m check deploy status</code></div>
+        </div>
+        <div class="feature-card reveal d4">
+          <div class="feature-title">/plan</div>
+          <div class="feature-desc">קיצור לכניסה ל-Plan Mode<br>מתחיל לנתח את הבעיה מיד</div>
+        </div>
+        <div class="feature-card reveal d4">
+          <div class="feature-title">/resume</div>
+          <div class="feature-desc">UI משופר לחזרה לסשנים<br>מציג שמות ו-branch details</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 7: How to Use -->
+    <div class="slide">
+      <h2 class="reveal d1">⌨️ איך להשתמש</h2>
+      <div class="code-block reveal d2">
+        <span class="code-comment"># פשוט מאוד!</span><br><br>
+        /btw [השאלה שלך]<br><br>
+        <span class="code-comment"># דוגמאות:</span><br>
+        /btw how do I format a date in JS?<br>
+        /btw what port is the dev server on?<br>
+        /btw remind me the Jest syntax for mocks
+      </div>
+      <p class="subtitle reveal d3">התשובה מגיעה מיד, בלי לפגוע בקונטקסט 🎯</p>
+    </div>
+
+    <!-- Slide 8: CTA -->
+    <div class="slide">
+      <div class="logo reveal d1">🦀</div>
+      <h1 class="reveal d2">נסו עכשיו!</h1>
+      <p class="subtitle reveal d3">עדכנו ל-Claude Code 2.1.72<br>והתחילו לשאול שאלות צד בלי פחד</p>
+      <div class="command reveal d4">/btw what should I build next?</div>
+    </div>
+  </div>
+
+  <div class="nav-dots"></div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const dotsContainer = document.querySelector('.nav-dots');
+    let currentSlide = 0;
+
+    // Create dots
+    slides.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.classList.add('dot');
+      if (i === 0) dot.classList.add('active');
+      dot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showSlide(i);
+      });
+      dotsContainer.appendChild(dot);
+    });
+
+    const dots = document.querySelectorAll('.dot');
+
+    function showSlide(index) {
+      if (index < 0) index = 0;
+      if (index >= slides.length) index = slides.length - 1;
+      
+      slides[currentSlide].classList.remove('active');
+      dots[currentSlide].classList.remove('active');
+      
+      currentSlide = index;
+      
+      slides[currentSlide].classList.add('active');
+      dots[currentSlide].classList.add('active');
+    }
+
+    function nextSlide() {
+      if (currentSlide < slides.length - 1) showSlide(currentSlide + 1);
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) showSlide(currentSlide - 1);
+    }
+
+    // Click navigation (left/right screen)
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('dot')) return;
+      
+      const screenWidth = window.innerWidth;
+      const clickX = e.clientX;
+      
+      if (clickX < screenWidth / 2) {
+        prevSlide();
+      } else {
+        nextSlide();
+      }
+    });
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    // Touch navigation
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    });
+
+    document.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].clientX;
+      const touchEndY = e.changedTouches[0].clientY;
+      const touchDiffX = touchStartX - touchEndX;
+      const touchDiffY = touchStartY - touchEndY;
+
+      if (Math.abs(touchDiffX) > Math.abs(touchDiffY)) {
+        if (Math.abs(touchDiffX) < 10) {
+          const screenWidth = window.innerWidth;
+          if (touchEndX < screenWidth / 2) {
+            prevSlide();
+          } else {
+            nextSlide();
+          }
+        } else if (touchDiffX > 50) {
+          nextSlide();
+        } else if (touchDiffX < -50) {
+          prevSlide();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
